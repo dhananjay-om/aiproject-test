@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Env files (never commit secrets)
+.env
+.env.local
+**/.env
+**/.env.local
+
+# Build output
+dist/
+**/dist/
+
+# Uploaded files (keep the folder, not its contents)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs & OS cruft
+*.log
+.DS_Store
+
+# Editor
+.idea/
+.vscode/
