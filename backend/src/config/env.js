@@ -21,6 +21,8 @@ const EnvSchema = z.object({
     .transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)),
   UPLOAD_DIR: z.string().default('uploads'),
   PUBLIC_BASE_URL: z.string().default('http://localhost:8080'),
+  // Optional: enables "Login with Google" when set (the OAuth Web client ID).
+  GOOGLE_CLIENT_ID: z.string().default(''),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -33,3 +35,4 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
+export const isGoogleConfigured = env.GOOGLE_CLIENT_ID.length > 0;
