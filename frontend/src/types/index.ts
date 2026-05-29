@@ -2,12 +2,16 @@ export type Role = 'admin' | 'editor';
 export type BlogStatus = 'draft' | 'published';
 export type Theme = 'light' | 'dark';
 
+export type AuthProvider = 'local' | 'google';
+
 export interface User {
   id: string;
   name: string;
   email: string;
   role: Role;
   avatarUrl: string | null;
+  provider?: AuthProvider;
+  googleId?: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;

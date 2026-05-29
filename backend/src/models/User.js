@@ -12,9 +12,13 @@ const userSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
-    passwordHash: { type: String, required: true },
+    // Optional: absent for accounts created via an OAuth provider (e.g. Google).
+    passwordHash: { type: String, default: null },
     role: { type: String, enum: ['admin', 'editor'], default: 'admin' },
     avatarUrl: { type: String, default: null },
+    // OAuth linkage. googleId is the Google account's stable subject ("sub").
+    googleId: { type: String, default: null },
+    provider: { type: String, enum: ['local', 'google'], default: 'local' },
     lastLoginAt: { type: Date, default: null },
   },
   {
@@ -31,11 +35,16 @@ const userSchema = new mongoose.Schema(
   },
 );
 
+// Unique per Google account, but only indexed for users that actually have one.
+userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
+
 userSchema.statics.hashPassword = function hashPassword(plain) {
   return bcrypt.hash(plain, 12);
 };
 
 userSchema.methods.comparePassword = function comparePassword(plain) {
+  // OAuth-only accounts have no local password.
+  if (!this.passwordHash) return Promise.resolve(false);
   return bcrypt.compare(plain, this.passwordHash);
 };
 

@@ -15,6 +15,12 @@ export const loginSchema = z.object({
   }),
 });
 
+export const googleLoginSchema = z.object({
+  body: z.object({
+    credential: z.string().min(1, 'Google credential is required'),
+  }),
+});
+
 export const updateProfileSchema = z.object({
   body: z.object({
     name: z.string().trim().min(1).max(120).optional(),

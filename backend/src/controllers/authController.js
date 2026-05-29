@@ -17,6 +17,12 @@ export async function login(req, res) {
   res.json({ user: user.toJSON() });
 }
 
+export async function googleLogin(req, res) {
+  const { user, tokens } = await authService.loginWithGoogle(req.body.credential, ctxFrom(req));
+  setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
+  res.json({ user: user.toJSON() });
+}
+
 export async function refresh(req, res) {
   const { user, tokens } = await authService.refresh(req.cookies?.[REFRESH_COOKIE], ctxFrom(req));
   setAuthCookies(res, tokens.accessToken, tokens.refreshToken);

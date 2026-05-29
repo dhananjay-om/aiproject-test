@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Input';
 import { AuthShell } from '@/components/layout/AuthShell';
+import { GoogleButton } from '@/components/auth/GoogleButton';
 
 const LoginSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -46,6 +47,9 @@ export default function Login() {
           Sign in
         </Button>
       </form>
+      <div className="mt-4">
+        <GoogleButton />
+      </div>
       <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
         Don&apos;t have an account?{' '}
         <Link to="/register" className="font-medium text-brand-600 hover:underline">

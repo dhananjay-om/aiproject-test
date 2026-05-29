@@ -1,6 +1,8 @@
+import { OAuth2Client } from 'google-auth-library';
 import { User } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { AppError } from '../utils/AppError.js';
+import { env, isGoogleConfigured } from '../config/env.js';
 import {
   signAccessToken,
   generateRefreshToken,
@@ -8,6 +10,8 @@ import {
   compareToken,
   refreshExpiryDate,
 } from '../utils/tokens.js';
+
+const googleClient = isGoogleConfigured ? new OAuth2Client(env.GOOGLE_CLIENT_ID) : null;
 
 async function issueTokens(user, { userAgent, ip } = {}) {
   const accessToken = signAccessToken(user);
@@ -42,6 +46,55 @@ export async function login({ email, password }, ctx) {
 
   const ok = await user.comparePassword(password);
   if (!ok) throw AppError.unauthorized('Invalid email or password', 'INVALID_CREDENTIALS');
+
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  const tokens = await issueTokens(user, ctx);
+  return { user, tokens };
+}
+
+/**
+ * Verify a Google ID token (issued by Google Identity Services on the client),
+ * then find-or-create the matching user and issue our own session cookies.
+ * Links to an existing local account when the verified email already exists.
+ */
+export async function loginWithGoogle(idToken, ctx) {
+  if (!googleClient) {
+    throw AppError.badRequest('Google login is not configured on the server', 'GOOGLE_DISABLED');
+  }
+
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: env.GOOGLE_CLIENT_ID,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    throw AppError.unauthorized('Invalid Google credential', 'INVALID_GOOGLE_TOKEN');
+  }
+
+  if (!payload?.email_verified || !payload.email) {
+    throw AppError.unauthorized('Google account has no verified email', 'GOOGLE_EMAIL_UNVERIFIED');
+  }
+
+  const googleId = payload.sub;
+  const email = payload.email.toLowerCase();
+  const name = payload.name || email.split('@')[0];
+  const picture = payload.picture || null;
+
+  // Prefer an existing Google-linked account, else link by verified email, else create.
+  let user = await User.findOne({ googleId });
+  if (!user) {
+    user = await User.findOne({ email });
+    if (user) {
+      user.googleId = googleId;
+      if (!user.avatarUrl && picture) user.avatarUrl = picture;
+    } else {
+      user = new User({ name, email, googleId, avatarUrl: picture, provider: 'google', role: 'admin' });
+    }
+  }
 
   user.lastLoginAt = new Date();
   await user.save();

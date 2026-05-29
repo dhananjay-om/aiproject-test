@@ -6,6 +6,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   registerSchema,
   loginSchema,
+  googleLoginSchema,
   updateProfileSchema,
   changePasswordSchema,
 } from './auth.schema.js';
@@ -14,6 +15,7 @@ export const authRouter = Router();
 
 authRouter.post('/register', validate(registerSchema), asyncHandler(authController.register));
 authRouter.post('/login', validate(loginSchema), asyncHandler(authController.login));
+authRouter.post('/google', validate(googleLoginSchema), asyncHandler(authController.googleLogin));
 authRouter.post('/refresh', asyncHandler(authController.refresh));
 authRouter.post('/logout', asyncHandler(authController.logout));
 
